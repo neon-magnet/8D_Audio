@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ポーズ台</title>
-<meta name="claude:search" content="イラストの下描き用に3Dのデッサン人形を動かしてポーズを作る道具。手足をつかんで動かし、体型、手の形、パース、光を変えて、線画や影つきの画像として保存する。VRM、GLB、FBXの読み込みにも対応。デッサン人形、ポーズ集、pose maker、3D drawing mannequin。">
+<meta name="claude:search" content="イラストの下描き用に3Dのデッサン人形を動かしてポーズを作る道具。手足をつかんで動かし、体型、手の形、パース、光を変えて、線画や影つきの画像として保存する。VRM、GLB、FBXの読み込みと、骨のないモデルへの骨入れにも対応。デッサン人形、ポーズ集、pose maker、3D drawing mannequin。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
 /* 色は原稿用紙の「水色の枠線」と、修正を入れる「朱鉛筆」から */
@@ -75,6 +75,9 @@ p{margin:4px 0 8px;color:var(--soft)}
 #pad{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at var(--x,50%) var(--y,50%),#fff,#8a9aa1 70%,#33434a);position:relative;touch-action:none;cursor:crosshair;flex:none}
 #pad::after{content:"";position:absolute;left:var(--x,50%);top:var(--y,50%);width:16px;height:16px;margin:-8px;border-radius:50%;background:var(--red);border:2px solid #fff}
 .lamp{display:flex;gap:14px;align-items:center}.lamp>div:last-child{flex:1}
+#rigTags{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}#rigTags span{position:absolute;left:0;top:0;font-size:13px;line-height:22px;padding:0 6px;border-radius:4px;background:var(--ink);color:var(--panel);white-space:nowrap}
+.rigging #figs,.rigging #tools,.rigging #views,.rigging #frame{display:none}.rigging header>:not(h1){visibility:hidden}.rigging #say{bottom:auto;top:10px}
+#rigAsk{background:var(--well);border-radius:8px;padding:10px 12px;margin-bottom:16px}#rigAsk p{color:inherit}
 dialog{border:0;border-radius:10px;background:var(--panel);color:var(--ink);width:min(460px,92vw);padding:20px;max-height:88dvh}
 dialog::backdrop{background:#0008}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{font-weight:700}dd{margin:0}
@@ -104,12 +107,23 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{f
   <div class="float" id="figs"></div>
   <div class="float" id="tools" role="group" aria-label="操作の種類"><button id="tRot" title="E">回す</button><button id="tMove" title="W">移動</button><button id="tScale" title="S" hidden>大きさ</button></div>
   <div class="float" id="views" role="group" aria-label="視点"></div>
+  <div id="rigTags" aria-hidden="true"></div>
   <div id="say" role="status">3Dを読み込んでいます</div>
 </main>
 <aside>
   <div role="tablist" id="tabs"></div>
   <div id="body">
+    <div id="rigBox" hidden>
+      <h2 style="margin-top:4px">骨を入れる</h2>
+      <p>赤い点をドラッグして、関節の真ん中に合わせてください。奥行きは自動で決まります。モデルの正面がこちらを向き、腕が体から離れている状態が最適です。</p>
+      <label class="ck"><input type="checkbox" id="rigMir" checked>左右を同時に動かす</label>
+      <div class="row" style="margin:6px 0 4px"><button class="w" id="rigFront">正面から見る</button><button class="w" id="rigSide">横から見る</button><button class="w" id="rigAuto">点を自動で置き直す</button></div>
+      <h2>モデルの向きを直す</h2>
+      <div class="row"><button class="w" id="rigL">左へ90°</button><button class="w" id="rigR">右へ90°</button><button class="w" id="rigX">手前に起こす</button></div>
+      <div class="row" style="margin-top:22px"><button class="pri" id="rigGo" style="flex:1">骨を入れる</button><button class="w" id="rigNo" style="flex:0 1 auto">やめる</button></div>
+    </div>
     <section data-tab="ポーズ">
+      <div id="rigAsk" hidden><p id="rigMsg"></p><button class="pri" id="rigOpen"></button></div>
       <h2 id="selName">部位が選ばれていません</h2>
       <div id="selBox"></div>
       <div class="row" id="selBtns"><button class="w" id="resetJ">この部位を戻す</button><button class="w" id="resetP">全身を戻す</button></div>
@@ -171,6 +185,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{f
 <dt>細かく回す</dt><dd>部位をクリックすると輪が出ます。輪をドラッグするか、右の数値で調整します。</dd>
 <dt>視点</dt><dd>何もない所をドラッグで回転、ホイールかピンチで拡大、右ドラッグか2本指で移動。</dd>
 <dt>自分のモデル</dt><dd>「開く」か画面へのドロップで VRM、GLB、FBX を読み込めます。ファイルは外部に送信されません。</dd>
+<dt>骨のないモデル</dt><dd>画像から作った3Dモデルなどは、開いたあと「骨を入れる」を押し、点を関節に合わせると動かせます。</dd>
 <dt>キー</dt><dd>Ctrl+Z 戻す、E 回す、W 移動、M 左右反転、F 人物を中央に、Delete 小物を削除</dd></dl>
 <form method="dialog"><button class="pri">閉じる</button></form></dialog>
 <dialog id="ask"><form method="dialog"><h2 style="margin-top:0"><label for="askIn">ポーズの名前</label></h2><input type="text" id="askIn" maxlength="20" autocomplete="off"><div class="row" style="margin-top:14px"><button class="pri" value="ok">登録</button><button value="" type="button" id="askNo">やめる</button></div></form></dialog>
@@ -365,7 +380,7 @@ class Figure{
   repin(){for(const n in this.pins)this.pin(n,true)}
   low(){this.up();let y=1e9;const v=V();for(const m of this.meshes){const p=m.geometry.attributes.position,st=m.isSkinnedMesh?Math.ceil(p.count/9000):1;for(let i=0;i<p.count;i+=st){m.getVertexPosition(i,v);v.applyMatrix4(m.matrixWorld);if(v.y<y)y=v.y}}return y}
   ground(){const d=-this.low();if(this.J.hips){const w=this.wp('hips');w.y+=d;this.setHipW(w)}else this.root.position.y+=d;this.up()}
-  save(){return{id:this.id,name:this.name,file:this.file,color:this.color,body:this.body,pos:this.root.position.toArray().map(v=>+v.toFixed(4)),yaw:this.root.rotation.y,scale:this.file?this.root.scale.x:undefined,pose:this.pose(),pins:structuredClone(this.pins)}}
+  save(){return{id:this.id,name:this.name,file:this.file,color:this.color,body:this.body,pos:this.root.position.toArray().map(v=>+v.toFixed(4)),yaw:this.root.rotation.y,scale:this.file?this.root.scale.x:undefined,rig:this.rig,pose:this.pose(),pins:structuredClone(this.pins)}}
   load(o){Object.assign(this,{name:o.name,color:o.color});
     if(!this.file&&JSON.stringify(o.body)!==JSON.stringify(this.body)){this.body={...o.body};rebuild(this)}
     if(this.file&&o.scale)this.root.scale.setScalar(o.scale);
@@ -445,10 +460,10 @@ function pick(e,quick){aim(e);const list=[];for(const f of figs)for(const m of f
     for(const v of[h.face.a,h.face.b,h.face.c])for(let i=0;i<4;i++){const b=si.getComponent(v,i);w[b]=(w[b]||0)+sw.getComponent(v,i)}
     let b=h.object.skeleton.bones[Object.keys(w).sort((x,y)=>w[y]-w[x])[0]];while(b&&!b.userData.jn)b=b.parent;name=b?.userData.jn}
   return{owner:o,name,point:h.point,mesh:h.object}}
-function down(e){touches.add(e.pointerId);if(touches.size>1){if(grab&&!grab.live){grab=null;orbit.enabled=true}return}
+function down(e){if(rig)return rigDown(e);touches.add(e.pointerId);if(touches.size>1){if(grab&&!grab.live){grab=null;orbit.enabled=true}return}
   if(tc.dragging||e.button)return;const h=pick(e);grab={x:e.clientX,y:e.clientY,h,live:false,id:e.pointerId};
   if(h){orbit.enabled=false;cv.setPointerCapture(e.pointerId);plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V()),h.point)}}
-function move(e){
+function move(e){if(rig)return rigMove(e);
   if(!grab){if(e.pointerType==='mouse'&&!e.buttons){const m=tc.axis?null:pick(e,true)?.mesh||null;if(m!==hover){const a=hover?.userData.owner;hover=m;a?.dress();m?.userData.owner.dress();cv.style.cursor=m?'grab':'';draw()}}return}
   if(e.pointerId!==grab.id)return;
   if(!grab.live){if(Math.hypot(e.clientX-grab.x,e.clientY-grab.y)<5)return;grab.live=true;if(grab.h)start(grab.h)}
@@ -478,7 +493,7 @@ function pull(h,p){const f=h.owner;
   else if(h.role==='aim')toward(f,h.J,now(),p);
   else if(h.role==='swivel'){const a=f.wp(h.J),ax=f.wp(h.end).sub(a).normalize(),pr=v=>v.sub(a).projectOnPlane(ax).normalize(),x=pr(now()),y=pr(p.clone());f.turnW(h.J,Q().setFromAxisAngle(ax,Math.atan2(ax.dot(x.clone().cross(y)),x.dot(y))))}
   f.solvePins();syncSel();draw()}
-function up(e){touches.delete(e.pointerId);if(!grab||e.pointerId!==grab.id)return;const g=grab;grab=null;if(!tc.dragging)orbit.enabled=true;cv.style.cursor='';
+function up(e){touches.delete(e.pointerId);if(rig)return rigUp(e);if(!grab||e.pointerId!==grab.id)return;const g=grab;grab=null;if(!tc.dragging)orbit.enabled=true;cv.style.cursor='';
   if(e.type==='pointercancel'&&!g.live)return;
   if(g.live){if(g.h){if(g.h.role==='move')g.h.owner.settle();commit()}return}
   if(!g.h)select(null);else if(g.h.owner instanceof Figure){setCur(g.h.owner);selectJoint(g.h.owner,g.h.name)}else selectProp(g.h.owner)}
@@ -529,7 +544,7 @@ async function importModel(file){
     const g=await l.parseAsync(ext==='gltf'?new TextDecoder().decode(buf):buf,'');obj=g.scene;const x=g.parser.json.extensions||{};
     if(x.VRMC_vrm)for(const[k,v]of Object.entries(x.VRMC_vrm.humanoid.humanBones))map[k]=await g.parser.getDependency('node',v.node);
     else if(x.VRM){vrm0=true;for(const b of x.VRM.humanoid.humanBones){const k=b.bone.replace(/ThumbProximal$/,'ThumbMetacarpal').replace(/ThumbIntermediate$/,'ThumbProximal');map[k]=await g.parser.getDependency('node',b.node)}}}
-  const f=new Figure({empty:true,name:file.name.replace(/\.\w+$/,'').slice(0,16)});f.file=file.name;
+  let f=new Figure({empty:true,name:file.name.replace(/\.\w+$/,'').slice(0,16)});f.file=file.name;
   const inner=new T.Group();inner.add(obj);if(vrm0)inner.rotation.y=Math.PI;f.root.add(inner);f.root.updateMatrixWorld(true);
   const bones=new Set(),meshes=[];obj.traverse(o=>{if(o.isMesh)meshes.push(o);if(o.isSkinnedMesh)o.skeleton.bones.forEach(b=>bones.add(b))});
   if(!meshes.length)throw Error('形のデータがありません');
@@ -545,10 +560,145 @@ async function importModel(file){
   for(const m of meshes){m.userData.src=m.material;enroll(m,f,map.hips?'hips':null)}
   shelf.set(f.id,f);figs.push(f);scene.add(f.root);
   const w=pending.find(o=>o.file===f.file);
-  if(w){pending.splice(pending.indexOf(w),1);shelf.delete(f.id);f.id=w.id;shelf.set(f.id,f);f.load(w)}
-  else if(map.leftUpperArm){f.root.position.x=figs.length>1?.9*(figs.length-1):0;usePose(f,PRE.立ち)}
+  if(w){pending.splice(pending.indexOf(w),1);shelf.delete(f.id);if(w.rig){const g=rigged(f,bake(f),w.rig,w.id);f.root.removeFromParent();figs[figs.indexOf(f)]=g;scene.add(g.root);f=g;map=g.J}else{f.id=w.id;shelf.set(f.id,f)}f.load(w)}
+  else{if(figs.length>1)f.root.position.x=Math.max(...figs.slice(0,-1).map(x=>x.root.position.x))+1;f.up();if(map.leftUpperArm)usePose(f,PRE.立ち)}
   f.dress();setCur(f);select(null);commit();focus(true);
-  say(!Object.keys(f.J).length?'骨のないモデルです。置き場所だけ動かせます。':map.hips&&map.leftUpperArm?'読み込みました。体をつかんで動かせます。':'読み込みました。人型の骨を見つけられなかったので、見本ポーズは使えません。',5000)}
+  showTab('ポーズ');say(map.hips&&map.leftUpperArm?'読み込みました。体をつかんで動かせます。':'読み込みました。「骨を入れる」で手足を動かせるようになります。',6000)}
+
+/* ───────── 骨入れ ─────────
+   モデルを小さな立方体に分け、体の内側を通る距離で「どの骨について動くか」を決める。
+   空間の直線距離と違い、腕と胴、左右の脚が混ざりにくい */
+const RP={chin:'あご',neck:'首の付け根',shoulder:'肩',elbow:'ひじ',wrist:'手首',hip:'脚の付け根',knee:'ひざ',ankle:'足首'},MID=['chin','neck'];
+const rigKeys=Object.keys(RP).flatMap(k=>MID.includes(k)?[k]:[k+'L',k+'R']);
+const RLINK=[['chin','neck'],...['L','R'].flatMap(s=>[['neck','shoulder'+s],['shoulder'+s,'elbow'+s],['elbow'+s,'wrist'+s],['neck','hip'+s],['hip'+s,'knee'+s],['knee'+s,'ankle'+s]])];
+let rig=null;
+function bake(f){ // 今の形を、骨なしの素の形として取り出す
+  const p=f.pose();f.setPose({q:{},h:[0,0,0]});f.up();const inv=f.root.matrixWorld.clone().invert(),out=[],v=V();
+  for(const m of f.meshes){const g=m.geometry,n=g.attributes.position.count,a=new Float32Array(n*3),M=inv.clone().multiply(m.matrixWorld),b=new T.BufferGeometry();
+    for(let i=0;i<n;i++){m.getVertexPosition(i,v);v.applyMatrix4(M).toArray(a,i*3)}
+    b.setAttribute('position',new T.BufferAttribute(a,3));for(const k of['uv','uv1','color'])if(g.attributes[k])b.setAttribute(k,g.attributes[k]);
+    let ix=g.index?Array.from(g.index.array):null;
+    if(M.determinant()<0){ix=ix||Array.from({length:n},(_,i)=>i);for(let i=0;i<ix.length;i+=3)[ix[i+1],ix[i+2]]=[ix[i+2],ix[i+1]]}
+    if(ix)b.setIndex(ix);for(const q of g.groups)b.addGroup(q.start,q.count,q.materialIndex);
+    const N=g.attributes.normal;if(N&&!m.isSkinnedMesh){const nm=new T.Matrix3().getNormalMatrix(M),c=new Float32Array(n*3);for(let i=0;i<n;i++)v.fromBufferAttribute(N,i).applyMatrix3(nm).normalize().toArray(c,i*3);b.setAttribute('normal',new T.BufferAttribute(c,3))}else b.computeVertexNormals();
+    out.push({g:b,mat:m.userData.src})}
+  f.setPose(p);f.up();return out}
+function stand(raw,turn){ // 向きをそろえ、身長1.6mで床に立たせる
+  const q=new T.Quaternion(...turn),bx=new T.Box3(),l=raw.map(r=>{const g=r.g.clone();g.applyQuaternion(q);g.computeBoundingBox();bx.union(g.boundingBox);return{g,mat:r.mat}}),c=bx.getCenter(V()),s=1.6/Math.max(1e-6,bx.max.y-bx.min.y);
+  for(const{g}of l){g.translate(-c.x,-bx.min.y,-c.z);g.scale(s,s,s);g.computeBoundingBox();g.computeBoundingSphere()}return l}
+function voxels(list){
+  const bx=new T.Box3();for(const{g}of list)bx.union(g.boundingBox);const s=bx.getSize(V()),h=Math.max(s.x,s.y,s.z)/124,n=[s.x,s.y,s.z].map(v=>Math.ceil(v/h)+5),o=bx.min.clone().subScalar(2.5*h),[X,Y,Z]=n,XY=X*Y,sol=new Uint8Array(XY*Z);
+  const mark=(x,y,z)=>{sol[((x-o.x)/h|0)+X*((y-o.y)/h|0)+XY*((z-o.z)/h|0)]=1};
+  for(const{g}of list){const p=g.attributes.position.array,ix=g.index?.array,N=ix?ix.length:p.length/3;
+    for(let i=0;i+2<N;i+=3){const[a,b,c]=[0,1,2].map(k=>(ix?ix[i+k]:i+k)*3),ax=p[a],ay=p[a+1],az=p[a+2],ux=p[b]-ax,uy=p[b+1]-ay,uz=p[b+2]-az,vx=p[c]-ax,vy=p[c+1]-ay,vz=p[c+2]-az;
+      const k=Math.ceil(Math.max(Math.hypot(ux,uy,uz),Math.hypot(vx,vy,vz),Math.hypot(ux-vx,uy-vy,uz-vz))/(h*.6))||1;
+      for(let r=0;r<=k;r++)for(let t=0;t<=k-r;t++)mark(ax+(ux*r+vx*t)/k,ay+(uy*r+vy*t)/k,az+(uz*r+vz*t)/k)}}
+  // 外側から塗りつぶし、残りを中身とみなす
+  const out=new Uint8Array(sol.length),st=[0];out[0]=1;while(st.length){const i=st.pop(),x=i%X,y=(i/X|0)%Y,z=i/XY|0;
+    for(const[ok,j]of[[x>0,i-1],[x<X-1,i+1],[y>0,i-X],[y<Y-1,i+X],[z>0,i-XY],[z<Z-1,i+XY]])if(ok&&!out[j]&&!sol[j]){out[j]=1;st.push(j)}}
+  // 穴あきモデル用: 上下左右前後すべてを面に囲まれた所も中身
+  const cnt=new Uint8Array(sol.length),scan=(a,b,c,A,B,C)=>{for(let u=0;u<B;u++)for(let w=0;w<C;w++){const s0=u*b+w*c;let f=-1,l=-1;for(let i=0;i<A;i++)if(sol[s0+i*a]){if(f<0)f=i;l=i}for(let i=f+1;f>=0&&i<l;i++)cnt[s0+i*a]++}};
+  scan(1,X,XY,X,Y,Z);scan(X,1,XY,Y,X,Z);scan(XY,1,X,Z,X,Y);
+  for(let i=0;i<sol.length;i++)if(!out[i]||cnt[i]===3)sol[i]=1;
+  return{h,o,X,Y,Z,XY,sol,box:bx}}
+const cell=(v,x,y)=>[clamp((x-v.o.x)/v.h|0,0,v.X-1),clamp((y-v.o.y)/v.h|0,0,v.Y-1)];
+function depth(v,x,y){ // 正面から見た位置の、厚みの真ん中
+  const[i,j]=cell(v,x,y);for(let r=0;r<14;r++){let s=0,n=0;for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;const I=i+a,J=j+b;if(I<0||J<0||I>=v.X||J>=v.Y)continue;for(let k=0;k<v.Z;k++)if(v.sol[I+v.X*J+v.XY*k]){s+=k;n++}}if(n)return v.o.z+(s/n+.5)*v.h}return 0}
+function guessPts(v){
+  const H=1.6,sil=new Uint8Array(v.X*v.Y);for(let i=0;i<v.sol.length;i++)if(v.sol[i])sil[i%v.XY]=1;
+  const row=y=>clamp((y-v.o.y)/v.h|0,0,v.Y-1),X=i=>v.o.x+(i+.5)*v.h;
+  const run=(y,x)=>{const j=row(y)*v.X,c=clamp((x-v.o.x)/v.h|0,0,v.X-1);let a=-1;for(let r=0;r<v.X&&a<0;r++){if(c+r<v.X&&sil[j+c+r])a=c+r;else if(c-r>=0&&sil[j+c-r])a=c-r}if(a<0)return[x,x];let b=a;while(a>0&&sil[j+a-1])a--;while(b<v.X-1&&sil[j+b+1])b++;return[X(a),X(b)]};
+  // 体の中心は頭の中心から
+  const hd=run(H*.93,0),cx=(hd[0]+hd[1])/2,wid=y=>{const r=run(y,cx);return r[1]-r[0]};
+  let cr=H*.46;for(let y=H*.2;y<H*.56;y+=v.h){const c=cell(v,cx,y);if([0,1,2,3].every(k=>sil[c[0]+v.X*(c[1]+k)])){cr=y;break}}cr=clamp(cr,H*.3,H*.52);
+  let ny=H*.84,nw=9;const least=(a,b)=>{for(let y=a;y<b;y+=v.h){const w=wid(y);if(w<nw-1e-4){nw=w;ny=y}}};
+  const tips=[1,-1].map(d=>{let t=0,at=0;for(let j=row(cr);j<v.Y;j++)for(let i=0;i<v.X;i++)if(sil[i+v.X*j]&&(X(i)-cx)*d>t){t=(X(i)-cx)*d;at=v.o.y+(j+.5)*v.h}return[t,at]}),span=tips[0][0]+tips[1][0],ay=(tips[0][1]+tips[1][1])/2;
+  if(span>H*.6&&ay>cr+H*.12){least(ay+H*.02,Math.min(ay+H*.1,H*.95));if(nw>wid(Math.min(ay+H*.13,H*.95))*.8)ny=ay+H*.05} // 腕を広げていれば、腕の高さのすぐ上が首
+  else{least(cr+H*.18,H*.9);ny=clamp(ny,cr+H*.2,H*.87)}
+  const tor=clamp(Math.min(wid(cr+(ny-cr)*.45),wid(cr+(ny-cr)*.6))/2,H*.06,H*.12),neckY=ny-H*.012,P={chin:[cx,ny+H*.022],neck:[cx,neckY]};
+  for(const[s,d]of[['L',1],['R',-1]]){let tx=cx,ty=0;
+    for(let j=row(cr-H*.12);j<row(ny+H*.06);j++)for(let i=0;i<v.X;i++)if(sil[i+v.X*j]&&(X(i)-tx)*d>0){tx=X(i);ty=v.o.y+(j+.5)*v.h}
+    const sh=[cx+d*tor*1.02,neckY-H*.032],lp=k=>[sh[0]+(tx-sh[0])*k,sh[1]+(ty-sh[1])*k];P['shoulder'+s]=sh;
+    if(Math.abs(tx-cx)>tor*1.5){const mid=(p)=>{if(Math.abs(tx-sh[0])<Math.abs(ty-sh[1])*.8)return p;const i=cell(v,...p)[0];let j=row(p[1]),a=0;for(let r=0;r<9&&!a;r++)for(const q of[j+r,j-r])if(sil[i+v.X*q]){j=q;a=1;break}if(!a)return p;let b=j;a=j;while(sil[i+v.X*(a-1)])a--;while(sil[i+v.X*(b+1)])b++;return b-a>14?p:[p[0],v.o.y+((a+b)/2+.5)*v.h]};P['elbow'+s]=mid(lp(.45));P['wrist'+s]=mid(lp(.78))}
+    else{P['elbow'+s]=[cx+d*tor*1.35,sh[1]-H*.17];P['wrist'+s]=[cx+d*tor*1.45,sh[1]-H*.31]}
+    const leg=y=>{const r=run(y,cx+d*tor*.6),c=(r[0]+r[1])/2;return r[1]-r[0]<tor*1.5&&(c-cx)*d>.01?c:cx+d*tor*.55};
+    const an=H*.05,hy=cr+H*.035,kn=an+(hy-an)*.52;P['hip'+s]=[cx+d*tor*.55,hy];P['knee'+s]=[leg(kn),kn];P['ankle'+s]=[leg(an),an]}
+  for(const k in P)P[k].push(depth(v,...P[k]));return{P,cx}}
+function skeletonOf(P){const p=k=>V(...P[k]),L=(a,b,t)=>a.clone().lerp(b,t),hc=p('hipL').lerp(p('hipR'),.5);hc.y+=.03;const nk=p('neck'),hd=p('chin');hd.z=(hd.z+nk.z)/2;
+  const B=[],add=(n,pa,at,...segs)=>B.push({n,pa,at,segs}),s1=L(hc,nk,.2),s2=L(hc,nk,.48);
+  const hw=p('hipL').sub(p('hipR')).multiplyScalar(.28);
+  add('hips',null,hc,[hc,s1],[hc.clone().sub(hw),hc.clone().add(hw)]);add('spine','hips',s1,[s1,s2]);add('chest','spine',s2,[s2,L(s2,nk,.85)]);add('neck','chest',nk,[nk,hd]);
+  add('head','neck',hd,[hd,V(hd.x,Math.max(hd.y+.05,1.6-(1.6-hd.y)*.3),hd.z)]);
+  for(const[S,k]of[['left','L'],['right','R']]){const sh=p('shoulder'+k),el=p('elbow'+k),wr=p('wrist'+k),c=L(nk,sh,.3);c.y=sh.y;add(S+'Shoulder','chest',c,[c,L(c,sh,.75)]);add(S+'UpperArm',S+'Shoulder',sh,[L(sh,el,.12),el]);add(S+'LowerArm',S+'UpperArm',el,[el,wr]);add(S+'Hand',S+'LowerArm',wr,[wr,wr.clone().add(wr.clone().sub(el).multiplyScalar(.45))]);
+    const hp=p('hip'+k),kn=p('knee'+k),an=p('ankle'+k);add(S+'UpperLeg','hips',hp,[L(hp,kn,.1),kn]);add(S+'LowerLeg',S+'UpperLeg',kn,[kn,an]);add(S+'Foot',S+'LowerLeg',an,[an,V(an.x,an.y*.4,an.z+.1)])}
+  return B}
+function weigh(v,B,chinY){ // 骨ごとに内側の道のりを測り、近い骨ほど強く効かせる
+  const{X,Y,XY,sol,h,o}=v,id=new Int32Array(sol.length).fill(-1),cells=[];for(let i=0;i<sol.length;i++)if(sol[i]){id[i]=cells.length;cells.push(i)}
+  const n=cells.length,nb=B.length,nei=[];for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(let c=-1;c<2;c++)if(a||b||c)nei.push([a+X*b+XY*c,[0,10,14,17][Math.abs(a)+Math.abs(b)+Math.abs(c)]]);
+  const W=new Float32Array(n*nb),D=new Int32Array(n);
+  B.forEach((b,bi)=>{D.fill(1e9);const bk=[[]],put=(i,d)=>{if(d<D[i]){D[i]=d;(bk[d]||=[]).push(i)}};
+    for(const[p,q]of b.segs){const k=Math.ceil(p.distanceTo(q)/(h*.7))+1;for(let t=0;t<=k;t++){const c=p.clone().lerp(q,t/k),i=id[((c.x-o.x)/h|0)+X*((c.y-o.y)/h|0)+XY*((c.z-o.z)/h|0)];if(i>=0)put(i,0)}}
+    if(!bk[0].length){const c=b.segs[0][0].clone().lerp(b.segs[0][1],.5);let m=1e9,at=0;for(let i=0;i<n;i++){const g=cells[i],d=Math.hypot(o.x+(g%X+.5)*h-c.x,o.y+((g/X|0)%Y+.5)*h-c.y,o.z+((g/XY|0)+.5)*h-c.z);if(d<m){m=d;at=i}}put(at,0)}
+    for(let d=0;d<bk.length;d++){const l=bk[d];if(!l)continue;for(let q=0;q<l.length;q++){const i=l[q];if(D[i]!==d)continue;for(const[s,c]of nei){const j=id[cells[i]+s];if(j>=0&&d+c<D[j])put(j,d+c)}}bk[d]=null}
+    const low=/^(neck|chest|spine|.*Shoulder)$/.test(b.n);for(let i=0;i<n;i++)if(D[i]<1e9){const y=o.y+((cells[i]/X|0)%Y+.5)*h;W[i*nb+bi]=(Math.max(D[i],8)*(low&&y>chinY?2.5:1))**-6}});
+  const done=new Uint8Array(n);let q=[];const norm=i=>{let s=0;for(let b=0;b<nb;b++)s+=W[i*nb+b];if(s>0)for(let b=0;b<nb;b++)W[i*nb+b]/=s;return s>0};
+  // 体から離れた部品（髪飾りなど）は、いちばん近い体の部分に合わせる
+  const src=new Int32Array(sol.length).fill(-1);for(let i=0;i<n;i++)if(norm(i)){done[i]=1;src[cells[i]]=i;q.push(cells[i])}
+  if(q.length<n){for(let t=0;t<q.length;t++){const g=q[t],x=g%X,y=(g/X|0)%Y,z=g/XY|0;for(const[ok,j]of[[x>0,g-1],[x<X-1,g+1],[y>0,g-X],[y<Y-1,g+X],[z>0,g-XY],[z<v.Z-1,g+XY]])if(ok&&src[j]<0){src[j]=src[g];q.push(j);const i=id[j];if(i>=0&&!done[i])W.copyWithin(i*nb,src[g]*nb,src[g]*nb+nb)}}}
+  let A=W;for(let it=0;it<2;it++){const N=new Float32Array(A.length);for(let i=0;i<n;i++){let c=2;for(let b=0;b<nb;b++)N[i*nb+b]=2*A[i*nb+b];for(const[s,d]of nei){if(d>14)continue;const j=id[cells[i]+s];if(j<0)continue;c++;for(let b=0;b<nb;b++)N[i*nb+b]+=A[j*nb+b]}for(let b=0;b<nb;b++)N[i*nb+b]/=c}A=N}
+  return g=>{const p=g.attributes.position,si=new Uint16Array(p.count*4),sw=new Float32Array(p.count*4),w=new Float32Array(nb);
+    for(let k=0;k<p.count;k++){w.fill(0);const x=(p.getX(k)-o.x)/h-.5,y=(p.getY(k)-o.y)/h-.5,z=(p.getZ(k)-o.z)/h-.5,i=Math.floor(x),j=Math.floor(y),l=Math.floor(z);
+      for(let q=0;q<8;q++){const a=q&1,b=q>>1&1,c=q>>2,m=id[i+a+X*(j+b)+XY*(l+c)];if(m>=0){const f=(a?x-i:1-x+i)*(b?y-j:1-y+j)*(c?z-l:1-z+l)+1e-5;for(let e=0;e<nb;e++)w[e]+=f*A[m*nb+e]}}
+      let s=0;for(let t=0;t<4;t++){let m=0;for(let e=1;e<nb;e++)if(w[e]>w[m])m=e;si[k*4+t]=m;s+=sw[k*4+t]=w[m];w[m]=0}
+      if(s>0)for(let t=0;t<4;t++)sw[k*4+t]/=s;else sw[k*4]=1}
+    g.setAttribute('skinIndex',new T.BufferAttribute(si,4));g.setAttribute('skinWeight',new T.BufferAttribute(sw,4))}}
+function rigged(old,raw,r,id){ // 骨の入った新しい人物を作る
+  const list=stand(raw,r.turn),B=skeletonOf(r.pts),wt=weigh(voxels(list),B,r.pts.chin[1]),f=new Figure({empty:true,id,name:old.name});Object.assign(f,{file:old.file,raw,rig:structuredClone(r)});
+  const by={},inner=new T.Group();f.root.add(inner);for(const b of B){const o=by[b.n]=new T.Bone();o.name=b.n;o.position.copy(b.at);if(b.pa){o.position.sub(B.find(x=>x.n===b.pa).at);by[b.pa].add(o)}else inner.add(o)}
+  f.root.updateMatrixWorld(true);const sk=new T.Skeleton(B.map(b=>by[b.n]));
+  for(const{g,mat}of list){wt(g);const m=new T.SkinnedMesh(g,mat);inner.add(m);m.bind(sk,new T.Matrix4());m.userData.src=mat;enroll(m,f,'hips')}
+  // 腕は真横、脚は真下を基準の姿勢にする
+  const turn=(a,b,d)=>{const x=by[a],q=Q().setFromUnitVectors(by[b].getWorldPosition(V()).sub(x.getWorldPosition(V())).normalize(),d).multiply(x.getWorldQuaternion(Q()));x.quaternion.copy(x.parent.getWorldQuaternion(Q()).invert().multiply(q));x.updateMatrixWorld(true)};
+  for(const[s,x]of[['left',1],['right',-1]]){turn(s+'UpperArm',s+'LowerArm',V(x,0,0));turn(s+'LowerArm',s+'Hand',V(x,0,0));turn(s+'UpperLeg',s+'LowerLeg',V(0,-1,0));turn(s+'LowerLeg',s+'Foot',V(0,-1,0));const ft=by[s+'Foot'];ft.quaternion.copy(ft.parent.getWorldQuaternion(Q()).invert());ft.updateMatrixWorld(true)}
+  for(const n in by){by[n].userData.jn=n;f.J[n]={bone:by[n],pr:by[n].parent.getWorldQuaternion(Q()),rl:by[n].quaternion.clone()}}
+  f.hipRest=by.hips.getWorldPosition(V());shelf.set(f.id,f);f.dress();return f}
+
+/* 骨入れの画面 */
+const rigDot=new T.SphereGeometry(1,16,12),rigMat=new T.MeshBasicMaterial({color:0xf0492f,depthTest:false,transparent:true}),rigHi=new T.MeshBasicMaterial({color:0x0e2c3a,depthTest:false,transparent:true}),rigLine=new T.LineBasicMaterial({color:0xf0492f,depthTest:false,transparent:true});
+function openRig(){const f=cur;if(!f?.file)return;select(null);
+  const raw=f.raw||bake(f),tris=raw.reduce((s,r)=>s+(r.g.index?.count??r.g.attributes.position.count)/3,0);if(tris>3e6)return say('面の数が多すぎます。100万面ほどまで減らしてから開いてください。',6000);
+  rig={f,raw,turn:f.rig?.turn.slice()||[0,0,0,1],pts:null,cam:[camera.position.clone(),orbit.target.clone()],g:new T.Group()};
+  scene.add(rig.g);for(const x of figs)x.root.visible=false;for(const p of props)p.group.visible=false;
+  document.body.classList.add('rigging');$('tabs').hidden=true;secs.forEach(s=>s.hidden=true);$('rigBox').hidden=false;$('body').scrollTop=0;
+  rigModel(f.rig?.pts);say('点をドラッグして、体の関節に合わせてください',5000)}
+function rigModel(pts){const R=rig;R.g.clear();R.list=stand(R.raw,R.turn);R.vox=voxels(R.list);const g=guessPts(R.vox);R.cx=g.cx;R.pts=structuredClone(pts||g.P);
+  for(const{g:geo,mat}of R.list){const m=new T.Mesh(geo,mat);m.castShadow=true;R.g.add(m)}
+  R.dots={};for(const k of rigKeys){const d=R.dots[k]=new T.Mesh(rigDot,rigMat);d.renderOrder=11;R.g.add(d)}
+  R.line=new T.LineSegments(new T.BufferGeometry(),rigLine);R.line.renderOrder=10;R.line.frustumCulled=false;R.g.add(R.line);
+  $('rigTags').innerHTML=Object.values(RP).map(t=>`<span>${t}</span>`).join('');rigCam(0)}
+function rigCam(yaw){const b=rig.vox.box,see=Math.max(1.85,(b.max.x-b.min.x)*1.15*H/W),d=see/2/Math.tan(view.fov*D/2)*fr.h/H+.15;orbit.target.set(0,.8,0);camera.position.set(Math.sin(yaw)*d,.8,Math.cos(yaw)*d);draw()}
+function rigDraw(){const R=rig,v=V(),tags=$('rigTags').children;for(const k of rigKeys){const d=R.dots[k];d.position.set(...R.pts[k]);d.material=R.at===k?rigHi:rigMat;d.scale.setScalar(camera.position.distanceTo(d.position)*Math.tan(camera.fov*D/2)*2/H*(R.at===k?9:7))}
+  R.line.geometry.setFromPoints(RLINK.flat().map(k=>V(...R.pts[k])));
+  Object.keys(RP).forEach((k,i)=>{v.set(...R.pts[MID.includes(k)?k:k+'L']).project(camera);tags[i].style.transform=`translate(${(v.x+1)/2*W+12}px,${(1-v.y)/2*H-11}px)`})}
+function rigDown(e){const r=cv.getBoundingClientRect();let b=e.pointerType==='touch'?30:18,at=null;const v=V();for(const k of rigKeys){v.set(...rig.pts[k]).project(camera);const d=Math.hypot((v.x+1)/2*W-e.clientX+r.left,(1-v.y)/2*H-e.clientY+r.top);if(d<b){b=d;at=k}}
+  if(!at)return;rig.at=at;rig.pid=e.pointerId;orbit.enabled=false;cv.setPointerCapture(e.pointerId);plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V()),V(...rig.pts[at]));draw()}
+function rigMove(e){const R=rig;if(!R.at||e.pointerId!==R.pid)return;aim(e);const p=ray.ray.intersectPlane(plane,V());if(!p)return;
+  p.y=clamp(p.y,.005,1.6);if(camera.getWorldDirection(V()).z<-.9)p.z=depth(R.vox,p.x,p.y);R.pts[R.at]=p.toArray();
+  if($('rigMir').checked&&!MID.includes(R.at)){const o=R.at.slice(0,-1)+(R.at.endsWith('L')?'R':'L');R.pts[o]=[2*R.cx-p.x,p.y,p.z]}draw()}
+function rigUp(e){if(rig.at&&e.pointerId===rig.pid){rig.at=null;orbit.enabled=true;draw()}}
+function closeRig(){const R=rig;rig=null;orbit.enabled=true;R.g.removeFromParent();for(const x of R.list)x.g.dispose();for(const x of[...figs,...shelf.values()])x.root.visible=true;for(const p of props)p.group.visible=true;
+  document.body.classList.remove('rigging');$('tabs').hidden=false;$('rigBox').hidden=true;$('rigTags').textContent='';camera.position.copy(R.cam[0]);orbit.target.copy(R.cam[1]);showTab('ポーズ');draw()}
+$('rigGo').onclick=()=>{if(!rig)return;const{pts:p}=rig,far=(a,b)=>V(...p[a]).distanceTo(V(...p[b]))>.02;
+  if(!RLINK.every(([a,b])=>far(a,b)))return say('点が重なっています。離してからもう一度押してください。',5000);
+  if(p.shoulderL[0]<=p.shoulderR[0]||p.hipL[0]<=p.hipR[0])return say('左右の点が入れ替わっています。画面の右側が、モデルの左手です。',5000);
+  $('rigGo').disabled=true;say('骨を入れています',0);setTimeout(()=>{try{const R=rig,old=R.f,f=rigged(old,R.raw,{turn:R.turn,pts:R.pts});closeRig();
+      for(const h of props)if(h.hold?.fig===old.id){scene.attach(h.group);h.hold=null}
+      f.root.position.set(old.root.position.x,0,old.root.position.z);f.root.rotation.y=old.root.rotation.y;f.root.scale.copy(old.root.scale);
+      old.root.removeFromParent();figs[figs.indexOf(old)]=f;scene.add(f.root);cur=f;usePose(f,PRE.立ち);commit();focus();say('骨を入れました。体をつかんで動かせます。',5000)}
+    catch(e){console.error(e);say('骨を入れられませんでした。点が体の上にあるか確かめてください。',6000)}finally{$('rigGo').disabled=false}},40)};
+$('rigNo').onclick=closeRig;$('rigAuto').onclick=()=>rigModel();$('rigOpen').onclick=()=>{say('モデルを調べています',0);setTimeout(openRig,40)};
+$('rigFront').onclick=()=>rigCam(0);$('rigSide').onclick=()=>rigCam(Math.PI/2);
+for(const[b,ax,a]of[['rigL',[0,1,0],-90],['rigR',[0,1,0],90],['rigX',[1,0,0],-90]])$(b).onclick=()=>{rig.turn=new T.Quaternion().setFromAxisAngle(V(...ax),a*D).multiply(new T.Quaternion(...rig.turn)).toArray();rigModel()};
 
 /* ───────── 保存・元に戻す ───────── */
 let past=[],at=-1;const pending=[];
@@ -565,14 +715,14 @@ function restore(o){const keep=sel;select(null);
   for(const s of o.props||[]){if(!PR[s.type])continue;const p=new Prop(s);props.push(p.load(s));p.dress()}
   if(!figs.length&&!pending.length){const f=new Figure();figs.push(f);scene.add(f.root);usePose(f,PRE.立ち)}
   cur=figs.find(f=>f.id===(o.cur??cur?.id))||figs[0]||null;if(keep?.fig&&figs.includes(keep.fig))select(keep);ui();draw()}
-const step=d=>{if(past[at+d]){at+=d;restore(JSON.parse(past[at]));keepLater()}};
+const step=d=>{if(!rig&&past[at+d]){at+=d;restore(JSON.parse(past[at]));keepLater()}};
 $('undo').onclick=()=>step(-1);$('redo').onclick=()=>step(1);
 async function saveFile(name,blob){
   if(window.claude?.use){const d=await window.claude.use('downloads');if(!d)return say('この画面ではファイルを保存できません');try{await d.save({filename:name,data:blob});say('保存しました')}catch{say('保存を取りやめました')}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);say('保存しました')}
 const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())};
 $('saveJson').onclick=()=>saveFile('pose-'+stamp()+'.json',new Blob([JSON.stringify(whole())],{type:'application/json'}));
-async function openFile(file){try{
+async function openFile(file){if(rig)return say('先に骨入れを終えるか、やめてください');try{
     if(/\.json$/i.test(file.name)){const o=JSON.parse(await file.text());if(o.app!=='pose-dai')throw Error('ポーズ台の作業ファイルではありません');pending.length=0;Object.assign(view,o.view);restore(o);useView();commit();syncView();
       say(pending.length?'「'+pending.map(p=>p.file).join('」「')+'」も開くと、続きから使えます':'開きました',6000)}
     else if(/\.(vrm|glb|gltf|fbx)$/i.test(file.name))await importModel(file);
@@ -595,7 +745,7 @@ function setCam(frame){ // fov は用紙の高さに対する画角
 function lights(){const z=Math.sqrt(Math.max(0,1-view.lx**2-view.ly**2))*(view.back?-1:1),ya=Math.atan2(camera.position.x-orbit.target.x,camera.position.z-orbit.target.z),c=cur?.J.hips?cur.wp('hips'):V(0,.9,0);sun.target.position.copy(c);sun.position.copy(c).add(V(view.lx,Math.max(view.ly,.02),z||.01).applyAxisAngle(V(0,1,0),ya).normalize().multiplyScalar(6));sun.intensity=2.7*view.power;amb.intensity=2.4*view.fill;floor.visible=view.shadow&&view.mode!=='silhouette'}
 function render(){lights();orbit.update();camera.rotateZ(view.roll*D);camera.updateMatrixWorld();setCam(false);grid.visible=view.grid;grid.material.opacity=parseInt(hex().slice(3,5),16)<110?.3:.75;
   pinG.clear();for(const f of figs)for(const n in f.pins){const m=new T.Mesh(pinGeo,pinMat);m.position.fromArray(f.pins[n].p);m.scale.setScalar(camera.position.distanceTo(m.position)*.0065);m.renderOrder=9;pinG.add(m)}
-  renderer.render(scene,camera)}
+  if(rig)rigDraw();renderer.render(scene,camera)}
 const pinGeo=new T.OctahedronGeometry(1),pinMat=new T.MeshBasicMaterial({color:0xf0492f,depthTest:false,transparent:true,opacity:.9});
 requestAnimationFrame(function loop(){requestAnimationFrame(loop);if(dirty){dirty=false;render()}});
 new ResizeObserver(layout).observe(stage);
@@ -714,7 +864,8 @@ $('figs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.
 function ui(){
   $('figs').innerHTML=figs.map((f,i)=>`<button data-k="${f.id}" aria-pressed="${f===cur}">${reEsc(f.file?f.name:'人物'+(i+1))}</button>`).join('')+'<button data-k="add" title="人物を増やす">＋ 人物</button><button data-k="dup">複製</button><button data-k="del">削除</button>';
   $('undo').disabled=at<=0;$('redo').disabled=at>=past.length-1;selUI();yawS();handS.forEach(s=>s());
-  const im=!!cur?.file;bodyS.forEach(s=>{s.el.hidden=im&&s.key!=='height';s()});$('bodyPre').hidden=im;$('bodyNote').hidden=!im;$('figCol').disabled=im;$('figCol').value=cur?.color||'#e8e2d8';
+  const im=!!cur?.file,hu=!!cur?.J.leftUpperArm;$('rigAsk').hidden=!im||hu&&!cur.rig;$('rigMsg').textContent=hu?'曲げたときの形がおかしいときは、骨の位置を直せます。':'このモデルには人型の骨がありません。人のモデルなら、骨を入れると手足を動かせます。';$('rigOpen').textContent=hu?'骨の位置を直す':'骨を入れる';
+bodyS.forEach(s=>{s.el.hidden=im&&s.key!=='height';s()});$('bodyPre').hidden=im;$('bodyNote').hidden=!im;$('figCol').disabled=im;$('figCol').value=cur?.color||'#e8e2d8';
   document.querySelectorAll('#pins input').forEach(i=>{i.checked=!!cur?.pins[i.dataset.p]});document.querySelectorAll('#handSide button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===hside));
   $('propList').innerHTML=props.map(p=>`<button class="w" data-i="${p.id}" aria-pressed="${sel?.prop===p}">${p.type}</button>`).join('')||'<p>まだありません。上から選んで置いてください。</p>';
   const p=sel?.prop;$('propBox').hidden=!p;if(p){$('propName').textContent=p.type+(p.hold?'（'+jname(p.hold.hand).replace('手首','手')+'に持っています）':'');$('propCol').value=p.color;$('holdN').disabled=!p.hold}}
@@ -724,7 +875,7 @@ secs.forEach((s,i)=>{const b=document.createElement('button');b.role='tab';b.id=
 function showTab(n){secs.forEach((s,i)=>{if(s.hidden===(s.dataset.tab===n)){$('body').scrollTop=0}s.hidden=s.dataset.tab!==n;$('tab'+i).setAttribute('aria-selected',!s.hidden);$('tab'+i).tabIndex=s.hidden?-1:0})}
 $('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const i=(secs.findIndex(s=>!s.hidden)+d+secs.length)%secs.length;showTab(secs[i].dataset.tab);$('tab'+i).focus()}};
 $('help').onclick=()=>$('dlg').showModal();
-addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.target.matches('input[type=text],select'))return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if(rig||document.querySelector('dialog[open]')||e.target.matches('input[type=text],select'))return;const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();step(e.shiftKey?1:-1)}else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();step(1)}
   else if(e.ctrlKey||e.metaKey||e.altKey||grab||tc.dragging)return;else if(k==='e')setTool('rotate');else if(k==='w')$('tMove').click();else if(k==='s'&&sel?.prop)setTool('scale');else if(k==='m')mirror();else if(k==='f')focus();else if(k==='escape')select(null);else if((k==='delete'||k==='backspace')&&sel?.prop)delProp()});
 
